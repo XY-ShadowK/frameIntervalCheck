@@ -295,7 +295,6 @@ jobs:
         New-Item -ItemType Directory -Path "${{ env.PACKAGE_PATH }}"
         Set-Location "${{ env.PACKAGE_PATH }}"
         Compress-Archive -Path "${{ env.RELEASE_PATH }}" -DestinationPath "${{ env.PROJECT_NAME }}-${{ github.ref_name }}-${{ matrix.os }}.${{ matrix.release-extension }}"
-        git archive --format=${{ matrix.release-extension }} --prefix="${{ env.PROJECT_NAME }}-${{ github.ref_name }}/" HEAD -o "${{ env.PROJECT_NAME}}-${{ github.ref_name }}.${{ matrix.release-extension }}"
         $keyFile = [System.IO.Path]::GetTempFileName()
         Set-Content -Path $keyFile -Value "${{ env.GPG_PRIVATE_KEY }}"
         gpg --batch --import $keyFile
@@ -307,10 +306,7 @@ jobs:
           '--detach-sign',
           "${{ env.PROJECT_NAME }}-${{ github.ref_name }}-${{ matrix.os }}.${{ matrix.release-extension }}"
         )
-        gpg $gpgArgs
-        $gpgArgs[-1] = "${{ env.PROJECT_NAME}}-${{ github.ref_name }}.${{ matrix.release-extension }}"
-        gpg $gpgArgs
-          
+        gpg $gpgArgs          
 
     - name: Package Release (Linux)
       if: matrix.target == 'linux'
@@ -322,7 +318,6 @@ jobs:
         mkdir -p "${{ env.PACKAGE_PATH }}"
         cd "${{ env.PACKAGE_PATH }}"
         mv "${{ env.RELEASE_PATH }}/${{ env.BUILD_RESULT_PREFIX }}-${{ matrix.target }}.${{ matrix.release-extension }}" "${{ env.PACKAGE_PATH }}/${{ env.PROJECT_NAME }}-${{ github.ref_name }}-${{ matrix.os }}.${{ matrix.release-extension }}"
-        git archive --format=${{ matrix.release-extension }} --prefix="${{ env.PROJECT_NAME }}-${{ github.ref_name }}/" HEAD -o "${{ env.PROJECT_NAME}}-${{ github.ref_name }}.${{ matrix.release-extension }}"
         echo "${GPG_PRIVATE_KEY}" > key.txt
         gpg --batch --import key.txt
         rm -f key.txt
@@ -333,8 +328,6 @@ jobs:
           '--detach-sign'
           "${{ env.PROJECT_NAME }}-${{ github.ref_name }}-${{ matrix.os }}.${{ matrix.release-extension }}"
         )
-        gpg "${gpgArgs[@]}"
-        gpgArgs[-1]="${{ env.PROJECT_NAME}}-${{ github.ref_name }}.${{ matrix.release-extension }}"
         gpg "${gpgArgs[@]}"
 
     - name: Upload Artifact
