@@ -40,7 +40,7 @@ cmake -B build \
 
 1. Open shell/cmd/...
 2. Change dir to executable file in
-3. Run `frameIntervalCheck -h(或 --help)` to get help information
+3. Run `frameIntervalCheck -h (or --help)` to get help information
    Simple Running e.g. : `frameIntervalCheck --path=./` wiil scan frame information for all .mp4 files in current directory
 
 ## Option List:
@@ -48,7 +48,7 @@ cmake -B build \
 * [`--file`](OPTIONS.md##--file) : Set the filename of the video to be scanned
 * [`--path`](OPTIONS.md##--path) : Set the directory for Batch Scan Mode
 * [`--pattern`](OPTIONS.md##--pattern) : Set wildcard pattern for filenames in Batch Scan Mode
-* [`--container-only`](OPTIONS.md##--container-only) : Enable Scan Container Only Mode.
+* [`--container-only`](OPTIONS.md##--container-only) : Enable Scan Container Only Mode
 * [`--decode-only`](OPTIONS.md##--decode-only) : Enable Decode Only Mode
 * [`--harddware-decode`](OPTIONS.md##--harddware-decode) : Enable Hardware Decoding (disable Software Decoding)
 * [`--deviation-rate`](OPTIONS.md##--deviation-rate) : Set using fixed tolerance rate
