@@ -131,7 +131,7 @@ if(COMPILER_TMP)
 endif()
 
 if(MSVC)
-    target_compile_options(frameIntervalCheck PRIVATE /utf-8 /EHsc)
+    target_compile_options(frameIntervalCheck PRIVATE /utf-8 /EHsc /permissive-)
     set_target_properties(frameIntervalCheck PROPERTIES
         MSVC_RUNTIME_LIBRARY "MultiThreadedDLL"
     )

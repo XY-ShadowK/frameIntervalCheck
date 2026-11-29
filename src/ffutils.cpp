@@ -1,3 +1,5 @@
+#include "include/config.h"
+
 #include <cstdio>
 #include <algorithm>
 #include <cstdint>
