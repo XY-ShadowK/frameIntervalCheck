@@ -294,7 +294,7 @@ jobs:
       run: |
         New-Item -ItemType Directory -Path "${{ env.PACKAGE_PATH }}"
         Set-Location "${{ env.PACKAGE_PATH }}"
-        Compress-Archive -Path "${{ env.RELEASE_PATH }}" -DestinationPath "${{ env.PROJECT_NAME }}-${{ github.ref_name }}-${{ matrix.os }}.${{ matrix.release-extension }}"
+        Compress-Archive -Path "${{ env.RELEASE_PATH }}/*" -DestinationPath "${{ env.PROJECT_NAME }}-${{ github.ref_name }}-${{ matrix.os }}.${{ matrix.release-extension }}"
         $keyFile = [System.IO.Path]::GetTempFileName()
         Set-Content -Path $keyFile -Value "${{ env.GPG_PRIVATE_KEY }}"
         gpg --batch --import $keyFile

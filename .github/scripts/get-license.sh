@@ -161,7 +161,7 @@ touch NOTICE
 echo_append_notice "Third-Party Notices"
 echo_append_notice ""
 echo_append_notice "This product contains third-party components( some are c/c++ runtime or standard library implementation, system api, hardware driver api) licensed under open-source licenses."
-echo_append_notice "Detailed license texts are located in the "licenses/" directory."
+echo_append_notice "Detailed license texts are located in the \"licenses/\" directory."
 echo_append_notice ""
 echo_append_notice "==============================================================================="
 echo_append_notice ""
