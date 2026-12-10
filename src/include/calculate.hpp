@@ -9,6 +9,12 @@ time: 2026/11/1 14:39:06
 
 #include <vector>
 #include <cinttypes>
+#include <cstddef>
+
+#include "include/VectorView.hpp"
+
+using TypeFrameInterval = size_t;
+using TypeFrameIntervalNumber = size_t;
 
 enum class TOLERATED_DEVIATION_GET_WAY {
     FIXED = 0b1,
@@ -17,16 +23,16 @@ enum class TOLERATED_DEVIATION_GET_WAY {
 };
 
 typedef struct tResultBase {
-    uint64_t base;
-    uint64_t minn;
-    uint64_t maxn;
-    uint64_t numOutlierLeft;
-    uint64_t numOutlierRight;
+    TypeFrameInterval base;
+    TypeFrameInterval minn;
+    TypeFrameInterval maxn;
+    TypeFrameIntervalNumber numOutlierLeft;
+    TypeFrameIntervalNumber numOutlierRight;
 }ResultBase;
 
-ResultBase findBase(const std::vector<int64_t>& sumDisplacementArray, const long double& coefficient = 0.2L
+ResultBase findBase(const VectorView<TypeFrameInterval>& sumDisplacementArray, const long double& coefficient = 0.2L
 , const int opt = (int)TOLERATED_DEVIATION_GET_WAY::FIXED
 , const bool isVerbose = false);
-bool testPreProcess(const std::vector<int64_t>& sumDisplacementArray);
+bool testPreProcess(const VectorView<TypeFrameInterval>& sumDisplacementArray);
 
 #endif

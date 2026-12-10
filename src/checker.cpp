@@ -18,6 +18,7 @@
 #include "include/files.hpp"
 #include "include/ffutils.hpp"
 #include "include/calculate.hpp"
+#include "include/VectorView.hpp"
 
 using std::string;
 using std::to_string;
@@ -109,12 +110,12 @@ int parseArgs(int argc, char* const* const argv) {
 
 int resolve() {
     vector<string> files;
-    vector<int64_t> ptsArray;
+    vector<TypeDuration> ptsArray;
     vector<size_t> indexAbnormalArray;
-    // vector<uint64_t> numAbnormalArray;
+    // vector<TypeFrameIntervalNumber> numAbnormalArray;
     std::pair<int ,int> timeBase;
     ResultBase resultPTSTest;
-    uint64_t temp;
+    TypeFrameIntervalNumber temp;
     size_t numError = 0;
     bool isVerbose = settings["verbose"].as<bool>();
     string path = ".";
@@ -134,11 +135,11 @@ int resolve() {
     // numAbnormalArray.reserve(files.size());
     for(size_t i = 0;i < files.size();i ++) {
         const string& file = files[i];
-        printf("文件: %s\n", file.c_str());
+        printf("文件: \"%s\"\n", file.c_str());
         const string& filenameFull = path + '/' + file;
         if(getPTSArray(ptsArray, filenameFull, optGetPTS, isVerbose)) {
             timeBase = getTimeBase(filenameFull);
-            resultPTSTest = findBase(ptsArray, settings["deviation-rate"].as<long double>(), optGetBase, isVerbose);
+            resultPTSTest = findBase(VectorView<TypeFrameInterval>(ptsArray), settings["deviation-rate"].as<long double>(), optGetBase, isVerbose);
             // printf("%d\n", testPreProcess(ptsArray));
             temp = resultPTSTest.numOutlierLeft + resultPTSTest.numOutlierRight;
             if(temp) {

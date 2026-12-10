@@ -1,8 +1,7 @@
-#include "include/config.h"
+#include "include/ffutils.hpp"
 
 #include <cstdio>
 #include <algorithm>
-#include <cstdint>
 #include <functional>
 
 extern "C" {
@@ -11,13 +10,11 @@ extern "C" {
 #include "libavutil/avutil.h"
 }
 
-#include "include/ffutils.hpp"
-
 static const long double E_6 = 1e6;
-static const int64_t defaultAverageFPS = 30LL;
-static const size_t defaultNumFrame = 1000;
+static const TypeFrameNumber defaultAverageFPS = 30;
+static const TypeFrameNumber defaultNumFrame = 1000;
 
-int64_t getRoughNumFrame(const AVStream* const videoStream, const int64_t& duration) {
+TypeFrameNumber getRoughNumFrame(const AVStream* const videoStream, const TypeDuration& duration) {
     if(videoStream->nb_frames > 0)
         return videoStream->nb_frames;
     long double fpsAverage = av_q2d(videoStream->avg_frame_rate);
@@ -25,12 +22,12 @@ int64_t getRoughNumFrame(const AVStream* const videoStream, const int64_t& durat
         return 0;
     if(fpsAverage <= 0)
         return duration * defaultAverageFPS;
-    return (int64_t)(fpsAverage * (long double)duration / E_6 + 0.5L);
+    return (TypeFrameNumber)(fpsAverage * (long double)duration / E_6 + 0.5L);
 }
 
-bool getptsFrame(AVCodecContext* codecContext, AVFrame* frame, std::vector<int64_t>& ptsArray) {
+bool getptsFrame(AVCodecContext* codecContext, AVFrame* frame, std::vector<TypeDuration>& ptsArray) {
     bool isLossPTS = false;
-    int64_t pts = 0;
+    TypeDuration pts = 0;
     while(avcodec_receive_frame(codecContext, frame) == 0) {
         pts = (frame->pts != AV_NOPTS_VALUE) ? frame->pts : frame->best_effort_timestamp;
         if(pts != AV_NOPTS_VALUE)
@@ -45,10 +42,10 @@ bool getptsFrame(AVCodecContext* codecContext, AVFrame* frame, std::vector<int64
     return !isLossPTS;
 }
 
-bool getPTSArrayContainer(AVFormatContext* formatContext, const int& indexVideoStream, std::vector<int64_t>& ptsArray
+bool getPTSArrayContainer(AVFormatContext* formatContext, const int& indexVideoStream, std::vector<TypeDuration>& ptsArray
 , const bool isVerbose = false) {
     if(isVerbose)
-        fprintf(stdout, "try scan container.\n");
+        printf("try scan container.\n");
     bool isLossPTS = false;
     AVPacket* avPacket = av_packet_alloc();
     while (av_read_frame(formatContext, avPacket) >= 0) {
@@ -71,10 +68,10 @@ bool getPTSArrayContainer(AVFormatContext* formatContext, const int& indexVideoS
     return !isLossPTS;
 }
 
-bool getPTSArrayDecodeNV(const AVStream* const videoStream, AVFormatContext* formatContext, const int& indexVideoStream, std::vector<int64_t>& ptsArray
+bool getPTSArrayDecodeNV(const AVStream* const videoStream, AVFormatContext* formatContext, const int& indexVideoStream, std::vector<TypeDuration>& ptsArray
 , const bool isVerbose = false) {
     if(isVerbose)
-        fprintf(stdout, "try decode by nvdec.\n");
+        printf("try decode by nvdec.\n");
     bool isLossPTS = false;
     AVPacket* avPacket = av_packet_alloc();
     const AVCodec* codec = avcodec_find_decoder(videoStream->codecpar->codec_id);
@@ -84,7 +81,7 @@ bool getPTSArrayDecodeNV(const AVStream* const videoStream, AVFormatContext* for
     AVPixelFormat nvPixelFormat = AV_PIX_FMT_NONE;
     int indexCodecHWConfig = 0;
     const AVCodecHWConfig* codecHWConfig;
-    while(codecHWConfig = avcodec_get_hw_config(codec, indexCodecHWConfig)) {
+    while((codecHWConfig = avcodec_get_hw_config(codec, indexCodecHWConfig)) != 0) {
         if(codecHWConfig->methods & AV_CODEC_HW_CONFIG_METHOD_HW_DEVICE_CTX && codecHWConfig->device_type == AV_HWDEVICE_TYPE_CUDA) {
             nvPixelFormat = codecHWConfig->pix_fmt;
             break;
@@ -92,15 +89,15 @@ bool getPTSArrayDecodeNV(const AVStream* const videoStream, AVFormatContext* for
         indexCodecHWConfig ++;
     }
 
-    static std::function<AVPixelFormat(AVCodecContext*, const AVPixelFormat* const)> getFormatNVTemp;
-    getFormatNVTemp = [&nvPixelFormat](AVCodecContext* _codecContext, const AVPixelFormat* const pixelFormats) {
+    static std::function<AVPixelFormat(const AVPixelFormat* const)> getFormatNVTemp;
+    getFormatNVTemp = [&nvPixelFormat](const AVPixelFormat* const pixelFormats) {
         for(int i = 0;pixelFormats[i] != AV_PIX_FMT_NONE;i ++)
             if(pixelFormats[i] == nvPixelFormat)
                 return nvPixelFormat;
         return AV_PIX_FMT_NONE;
     };
     static auto getFormatNV = [](AVCodecContext* _codecContext, const AVPixelFormat* const pixelFormats) {
-        return getFormatNVTemp(_codecContext, pixelFormats);
+        return getFormatNVTemp(pixelFormats);
     };
 
     AVBufferRef* cudaDeviceContext = nullptr;
@@ -151,10 +148,10 @@ bool getPTSArrayDecodeNV(const AVStream* const videoStream, AVFormatContext* for
     return !isLossPTS;
 }
 
-bool getPTSArrayDecodeSW(const AVStream* const videoStream, AVFormatContext* formatContext, const int& indexVideoStream, std::vector<int64_t>& ptsArray
+bool getPTSArrayDecodeSW(const AVStream* const videoStream, AVFormatContext* formatContext, const int& indexVideoStream, std::vector<TypeDuration>& ptsArray
 , const bool isVerbose = false) {
     if(isVerbose)
-        fprintf(stdout, "try decode by software.\n");
+        printf("try decode by software.\n");
     bool isLossPTS = false;
     AVPacket* avPacket = av_packet_alloc();
     const AVCodec* codec = avcodec_find_decoder(videoStream->codecpar->codec_id);
@@ -195,7 +192,7 @@ bool getPTSArrayDecodeSW(const AVStream* const videoStream, AVFormatContext* for
     return !isLossPTS;
 }
 
-bool getPTSArrayDecode(const AVStream* const videoStream, AVFormatContext* formatContext, const int& indexVideoStream, std::vector<int64_t>& ptsArray
+bool getPTSArrayDecode(const AVStream* const videoStream, AVFormatContext* formatContext, const int& indexVideoStream, std::vector<TypeDuration>& ptsArray
 , const int opt = (int)PTS_GET_WAY::SOFTWARE_DECODE
 , const bool isVerbose = false) {
     if(opt & (int)PTS_GET_WAY::HARDWARE_DECODE)
@@ -206,7 +203,7 @@ bool getPTSArrayDecode(const AVStream* const videoStream, AVFormatContext* forma
 }
 
 // RVO?
-bool getPTSArray(std::vector<int64_t>& ptsArray, const std::string& filename
+bool getPTSArray(std::vector<TypeDuration>& ptsArray, const std::string& filename
 , const int opt
 , const bool isVerbose) {
     AVFormatContext* formatContext = nullptr;
@@ -220,7 +217,7 @@ bool getPTSArray(std::vector<int64_t>& ptsArray, const std::string& filename
     }
     AVStream* videoStream = formatContext->streams[indexVideoStream];
 
-    int64_t numFrame = getRoughNumFrame(videoStream, formatContext->duration);
+    TypeFrameNumber numFrame = getRoughNumFrame(videoStream, formatContext->duration);
     if(numFrame)
         ptsArray.reserve(numFrame);
     else
